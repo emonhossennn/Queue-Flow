@@ -1,1 +1,1 @@
-{"name":"queueflow-demo","version":"1.0.0","type":"module","scripts":{"test":"node --test logic.test.js"},"private":true}
+{"name":"queueflow-demo","version":"1.0.0","type":"module","scripts":{"test":"node --test logic.test.js"},"private":true,"dependencies":{"@upstash/redis":"^1.41.1"}}
