@@ -1,1 +1,412 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QueueFlow | Clinic demo</title><link rel="stylesheet" href="style.css"></head><body><header><div class="wrap top"><div><span class="eyebrow">CLINIC OPERATIONS / DEMO</span><h1>QueueFlow<span>.</span></h1></div><nav><button id="staffTab" class="tab active">Staff desk</button><button id="publicTab" class="tab">Customer status</button></nav></div></header><main class="wrap"><div class="intro"><div><span class="eyebrow">LIVE QUEUE</span><h2 id="viewTitle">Good service starts here.</h2><p id="viewSub">Manage walk-ins and scheduled appointments in one place.</p></div><div id="clock" class="clock"></div></div><section id="staff"><div class="metrics" id="metrics"></div><div class="layout"><section class="panel"><h3>Add customer</h3><p>Use fictional names only.</p><form id="add"><label for="name">Customer name</label><input id="name" maxlength="60" required placeholder="e.g. Demo Guest 04"><label for="type">Booking type</label><select id="type"><option value="walkin">Walk-in</option><option value="appointment">Appointment</option></select><div id="dateWrap" hidden><label for="when">Scheduled time (local)</label><input id="when" type="datetime-local"></div><button class="primary" type="submit">Add to queue</button><p id="message" role="status"></p></form><hr><h3>Queue policy</h3><p>Due appointments first; otherwise first-come walk-ins. No preemption. Future appointments never start early. Estimated service: 15 minutes.</p><button id="reset" class="subtle">Reset fictional demo</button></section><section class="panel"><div class="paneltop"><div><h3>Current queue</h3><p id="nextHint"></p></div><button id="call" class="primary">Call next</button></div><div id="active"></div><div class="tablewrap"><table><thead><tr><th>Token</th><th>Customer</th><th>Booking</th><th>Scheduled</th><th>Position</th><th>ETA</th></tr></thead><tbody id="rows"></tbody></table></div><p id="done" class="muted"></p></section></div></section><section id="public" hidden><div class="panel publiccard"><span class="eyebrow">NOW SERVING</span><div id="serving" class="big">—</div><p>Estimated waits are indicative, not guaranteed.</p><label for="lookup">Find your token</label><div class="lookup"><input id="lookup" placeholder="Q001"><button class="primary" id="find">Find token</button></div><div id="result" role="status"></div><h3>Upcoming tokens</h3><div class="tablewrap"><table><thead><tr><th>Token</th><th>Position</th><th>Estimated wait</th></tr></thead><tbody id="publicRows"></tbody></table></div></div></section><aside class="notice">Prototype: one service desk, fictional data, local browser storage. Staff and customer tabs sync on the same browser; independent devices do not share a queue. Do not enter real patient information.</aside></main><script type="module" src="app.js"></script></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="QueueFlow - Smart clinic queue and appointment management system.">
+
+    <title>QueueFlow | Queue Management System</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="wrap top">
+            <div>
+                <span class="eyebrow">
+                    CLINIC OPERATIONS / DEMO
+                </span>
+
+                <h1>QueueFlow<span>.</span></h1>
+            </div>
+
+            <nav>
+                <button type="button" id="staffTab" class="tab active">
+                    Staff desk
+                </button>
+
+                <button type="button" id="publicTab" class="tab">
+                    Customer status
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="wrap">
+
+        <div class="intro">
+            <div>
+                <span class="eyebrow">LIVE QUEUE</span>
+
+                <h2 id="viewTitle">
+                    Good service starts here.
+                </h2>
+
+                <p id="viewSub">
+                    Manage walk-ins and scheduled appointments in one place.
+                </p>
+            </div>
+
+            <div id="clock" class="clock"></div>
+        </div>
+
+        <!-- STAFF DASHBOARD -->
+
+        <section id="staff">
+
+            <div class="metrics" id="metrics"></div>
+
+            <div class="layout">
+
+                <!-- ADD CUSTOMER -->
+
+                <section class="panel">
+
+                    <h3>Add customer</h3>
+
+                    <p>Register a walk-in or scheduled appointment.</p>
+
+                    <form id="add">
+
+                        <label for="name">Customer name</label>
+
+                        <input
+                            id="name"
+                            maxlength="60"
+                            required
+                            autocomplete="off"
+                            placeholder="e.g. Demo Guest 04"
+                        >
+
+                        <label for="type">Booking type</label>
+
+                        <select id="type">
+                            <option value="walkin">
+                                Walk-in
+                            </option>
+
+                            <option value="appointment">
+                                Appointment
+                            </option>
+                        </select>
+
+                        <div id="dateWrap" hidden>
+
+                            <label for="when">
+                                Scheduled date and time
+                            </label>
+
+                            <input
+                                id="when"
+                                type="datetime-local"
+                            >
+
+                            <p class="field-hint">
+                                Appointments must be checked in when
+                                the customer arrives.
+                            </p>
+
+                        </div>
+
+                        <button class="primary" type="submit">
+                            Add customer
+                        </button>
+
+                        <p id="message" role="status"></p>
+
+                    </form>
+
+                    <hr>
+
+                    <!-- QUEUE POLICY -->
+
+                    <h3>Queue policy</h3>
+
+                    <div class="policy-item">
+                        <span class="policy-number">01</span>
+
+                        <div>
+                            <strong>Walk-in customers</strong>
+                            <p>
+                                Customers enter the waiting queue
+                                when they are registered.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="policy-item">
+                        <span class="policy-number">02</span>
+
+                        <div>
+                            <strong>Appointments</strong>
+                            <p>
+                                Scheduled customers must check in
+                                before joining the active queue.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="policy-item">
+                        <span class="policy-number">03</span>
+
+                        <div>
+                            <strong>Missed appointments</strong>
+                            <p>
+                                Unchecked-in appointments may be
+                                skipped after a 10-minute grace period.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="policy-item">
+                        <span class="policy-number">04</span>
+
+                        <div>
+                            <strong>Service priority</strong>
+                            <p>
+                                Customers are called according to
+                                the queue priority rules. An ongoing
+                                service is never interrupted.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="policy-item">
+                        <span class="policy-number">05</span>
+
+                        <div>
+                            <strong>Estimated waiting time</strong>
+                            <p>
+                                Waiting times are estimates and may
+                                change depending on service duration
+                                and appointment priority.
+                            </p>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <button
+                        type="button"
+                        id="reset"
+                        class="subtle reset-btn"
+                    >
+                        Reset fictional demo
+                    </button>
+
+                </section>
+
+                <!-- RIGHT SIDE -->
+
+                <div class="queue-column">
+
+                    <!-- CURRENT WAITING QUEUE -->
+
+                    <section class="panel">
+
+                        <div class="paneltop">
+
+                            <div>
+                                <span class="eyebrow">
+                                    ACTIVE OPERATIONS
+                                </span>
+
+                                <h3>Current waiting queue</h3>
+
+                                <p id="nextHint"></p>
+                            </div>
+
+                            <button
+                                type="button"
+                                id="call"
+                                class="primary"
+                            >
+                                Call next
+                            </button>
+
+                        </div>
+
+                        <div id="active"></div>
+
+                        <div class="tablewrap">
+
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Token</th>
+                                        <th>Customer</th>
+                                        <th>Booking</th>
+                                        <th>Scheduled</th>
+                                        <th>Position</th>
+                                        <th>ETA</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="rows">
+                                    <tr>
+                                        <td colspan="6">
+                                            Loading queue...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                        </div>
+
+                        <p id="done" class="muted"></p>
+
+                    </section>
+
+                    <!-- SCHEDULED APPOINTMENTS -->
+
+                    <section class="panel scheduled-section">
+
+                        <div class="paneltop">
+
+                            <div>
+                                <span class="eyebrow">
+                                    UPCOMING BOOKINGS
+                                </span>
+
+                                <h3>Scheduled appointments</h3>
+
+                                <p>
+                                    Check in customers when they arrive
+                                    for their appointments.
+                                </p>
+                            </div>
+
+                            <span class="status-tag">
+                                Awaiting check-in
+                            </span>
+
+                        </div>
+
+                        <!-- REQUIRED BY APP.JS -->
+
+                        <div id="scheduledWrap">
+                            <p class="muted">
+                                Loading appointments...
+                            </p>
+                        </div>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- CUSTOMER DASHBOARD -->
+
+        <section id="public" hidden>
+
+            <div class="panel publiccard">
+
+                <div class="serving-card">
+
+                    <span class="eyebrow">
+                        NOW SERVING
+                    </span>
+
+                    <div id="serving" class="big">—</div>
+
+                    <p>
+                        Please wait until your token is called.
+                    </p>
+
+                </div>
+
+                <hr>
+
+                <h3>Check your queue status</h3>
+
+                <p>
+                    Staff will provide your token number when you
+                    register or check in at reception.
+                </p>
+
+                <label for="lookup">Your token number</label>
+
+                <div class="lookup">
+
+                    <input
+                        id="lookup"
+                        placeholder="e.g. Q001"
+                        maxlength="12"
+                        autocomplete="off"
+                    >
+
+                    <button
+                        type="button"
+                        class="primary"
+                        id="find"
+                    >
+                        Find token
+                    </button>
+
+                </div>
+
+                <div id="result" role="status"></div>
+
+                <hr>
+
+                <h3>Upcoming tokens</h3>
+
+                <p>
+                    Estimated waiting times may change.
+                </p>
+
+                <div class="tablewrap">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Token</th>
+                                <th>Position</th>
+                                <th>Estimated wait</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="publicRows"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- DEMO NOTICE -->
+
+        <aside class="notice">
+
+            <strong>QueueFlow — Assessment Prototype</strong>
+
+            <p>
+                Designed for a single service desk with shared queue
+                storage and separate staff and customer views.
+                Waiting times are indicative, not guaranteed.
+                This public demonstration uses fictional data only.
+                Do not enter real patient or personal information.
+            </p>
+
+        </aside>
+
+        <footer>
+            QueueFlow · Smart Queue Management
+        </footer>
+
+    </main>
+
+    <script type="module" src="app.js"></script>
+
+</body>
+</html>
